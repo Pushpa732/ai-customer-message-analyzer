@@ -1,0 +1,279 @@
+{
+  "name": "AI Customer Message Analyzer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b2aa62db-e589-4aad-8715-f342b50d790f",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11809f23-d61c-42d4-93d5-30d207cbdde3",
+              "name": "customer_name",
+              "value": "Rahim",
+              "type": "string"
+            },
+            {
+              "id": "bf53a8f4-7062-4fce-bd6a-003758db8b24",
+              "name": "customer_email",
+              "value": "tarannumpushpa@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "2d00d134-3786-4fdf-afdb-519884526799",
+              "name": "customer_message",
+              "value": "I want to know your website development price.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2807c26d-8538-43b7-ade1-dc8648642d68",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=\nYou are a customer support assistant.\n\nAnalyze this customer message:\n\nCustomer Message:\n{{ $('Edit Fields').item.json.customer_message }}\n\nReturn the result in JSON format with these fields:\n- category: Type of customer inquiry\n- summary: Short summary of the message\n- priority: High, Medium, or Low\n\nReturn only valid JSON. Do not include Markdown.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "d8f45157-3d38-4724-bb1d-66e4f8145c52",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "lEPE3YTd0SSPRvBn",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1lNLAWFddznWRfkarBKwLgfNpskYWCv6t6jm1PbwDBWI",
+          "mode": "list",
+          "cachedResultName": "AI Customer Message Records",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lNLAWFddznWRfkarBKwLgfNpskYWCv6t6jm1PbwDBWI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lNLAWFddznWRfkarBKwLgfNpskYWCv6t6jm1PbwDBWI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ $('Edit Fields').item.json.customer_name }}",
+            "customer_message": "={{ $('Edit Fields').item.json.customer_message }}",
+            "customer_email": "={{ $('Edit Fields').item.json.customer_email }}",
+            "category": "={{ $json.category }}",
+            "summary": "={{ $json.summery }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_email",
+              "displayName": "customer_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "f8a4b1f2-127f-41c5-9f6d-56a832f58770",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GI6B0GVkWkrLX9Z8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $json.content.parts[0].text;\n\nconst analysis = JSON.parse(response);\n\nreturn {\n  json: {\n    category: analysis.category,\n    summary: analysis.summary,\n    priority: analysis.priority\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        128
+      ],
+      "id": "ce608746-58be-46db-8336-132e0675219e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Edit Fields').item.json.customer_email }}",
+        "subject": "Thank you for contacting us!",
+        "message": "= Hello {{ $('Edit Fields').item.json.customer_name }},  Thank you for contacting us!  We have received your message regarding:  {{ $('Edit Fields').item.json.customer_message }}  Our team will review your inquiry and get back to you shortly.  Best regards, Customer Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "9ae1c61a-1bd4-478c-a098-b71c01f50856",
+      "name": "Send a message",
+      "webhookId": "104e9de1-0e8c-4eb0-a0d9-79c7ae093aaa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "uziWpWrE9qPfpghq",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "4eed70d4-a760-40bb-9742-0fbd61194e47",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6c986af431990950c6f4e22605c19a4017dca6dbefb325d32e74385a7ca47260"
+  },
+  "nodeGroups": [],
+  "id": "UwwRElnreSAMS5GN",
+  "tags": []
+}
